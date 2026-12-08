@@ -25,6 +25,14 @@
       notify:
         - Restart radvd
 
+    - name: Enable services
+      ansible.builtin.service:
+        name: "{{ item }}"
+        enabled: true
+      loop:
+        - radvd
+        - dhcpcd
+
 - name: Deploy DS-Lite dhcpcd script
   ansible.builtin.template:
     src: dhcpcd-dslite.sh.j2
