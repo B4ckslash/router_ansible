@@ -11,17 +11,7 @@ VLAN=lan.{{ vlan.name }}
 {%if ipv6 is defined%}
 
 {%if ipv6.lan_prefix is defined or (ipv6.prefix_delegation | default(false)) %}
-IPv6SendRA=true
-{%endif%}
-{%if ipv6.prefix_delegation | default(false)%}
-DHCPPrefixDelegation=true
-{%endif%}
-
-{%if ipv6.prefix_delegation | default(false)%}
-
-[DHCPPrefixDelegation]
-UplinkInterface=ppp0
-SubnetId={{ ipv6.lan_subnet_id }}
+IPv6SendRA=false #handled by radvd
 {%endif%}
 
 {%if ipv6.lan_prefix is defined or (ipv6.prefix_delegation | default(false)) %}

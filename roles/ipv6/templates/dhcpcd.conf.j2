@@ -1,0 +1,27 @@
+## MANAGED VIA ANSIBLE! DO NOT CHANGE MANUALLY! ##
+duid lt
+nodelay
+ipv6only
+noarp
+nodhcp
+nodhcp6
+noipv4
+noipv4ll
+noipv6rs
+
+require dhcp_server_identifier
+
+interface {{ ipv6.prefix_delegation.upstream }}
+	dhcp6
+{% if ipv6.dslite.enabled | default(false) %}
+	option dhcp6_aftr_name
+{% endif %}
+	option dhcp6_name_servers
+
+	ipv6rs
+	ipv6ra_noautoconf
+
+	ia_na 0
+{% if ipv6.prefix_delegation is defined %}
+	ia_pd 1/::/{{ ipv6.prefix_delegation.requested_length }} {% for downstream in ipv6.prefix_delegation.downstreams %}{{ downstream.iface}}/{{downstream.subnet_id}} {% endfor %}
+{% endif %}

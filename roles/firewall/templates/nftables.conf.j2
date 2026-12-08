@@ -17,10 +17,10 @@ table inet default_filter {
 		type "tftp" protocol udp;
 	}
 
-    {% if input is defined %}
-    {% for iface in input %}
+{% if input is defined %}
+{% for iface in input %}
     chain {{ iface.iface }}_input {
-    {% for entry in iface.tcp %}
+    {% for entry in iface.tcp | default([]) %}
         {% if entry.port is defined %}
             tcp dport {{ entry.port }} accept{% if entry.comment is defined%} comment "{{ entry.comment }}"{% endif %}; 
         {% else %}
@@ -36,8 +36,8 @@ table inet default_filter {
     {% endfor %}
 	}
 
-    {% endfor %}
-    {% endif %}
+{% endfor %}
+{% endif %}
 
 	chain input {
 		type filter hook input priority 0; policy drop;
@@ -51,55 +51,56 @@ table inet default_filter {
 		ip6 nexthdr icmpv6 accept;
 
     {% if input is defined %}
-        {% for iface in input %}
-            iifname {{ iface.iface }} jump {{ iface.iface }}_input;
-        {% endfor %}
+    {% for iface in input %}
+        iifname {{ iface.iface }} jump {{ iface.iface }}_input;
+    {% endfor %}
     {% endif %}
 
     {% if vrrp_configs is defined %}
-        {% for vrrp in vrrp_configs %}
-            iifname {{ vrrp.interface }} ip protocol 112 accept;
-        {% endfor %}
+    {% for vrrp in vrrp_configs %}
+        iifname {{ vrrp.interface }} ip protocol 112 accept;
+    {% endfor %}
     {% endif %}
-		iifname lan.unifi_mgmt accept;
+        iifname lan.unifi_mgmt accept;
 	}
 
     {% if forward is defined %}
     {% for iface in forward %}
     chain {{ iface.iface }}_fwd {
         {% if iface.blanket_dest_ips is defined %}
-            {% for ip in iface.blanket_dest_ips %}
-                ip daddr {{ ip }} accept;
-            {% endfor %}
+        {% for ip in iface.blanket_dest_ips %}
+            ip daddr {{ ip }} accept;
+        {% endfor %}
         {% endif %}
         {% for iface in iface.blanket_dest_ifaces | default([]) %}
-                oifname {{ iface }} accept;
+            oifname {{ iface }} accept;
         {% endfor %}
         {% if iface.blanket_src_ips is defined %}
-            {% for ip in iface.blanket_src_ips %}
-                ip saddr {{ ip }} accept;
-            {% endfor %}
+        {% for ip in iface.blanket_src_ips %}
+            ip saddr {{ ip }} accept;
+        {% endfor %}
         {% endif %}
         {% if iface.tcp is defined %}
-            {% for entry in iface.tcp %}
-                {% if entry.port is defined %}
-                    {% if entry.saddr is defined %}ip saddr {{ entry.saddr }} {% endif %}{% if entry.daddr is defined %}ip daddr {{ entry.daddr }} {% endif %}tcp dport {{ entry.port }} {% if entry.counter|default(false) is true%}counter {% endif %}accept{% if entry.comment is defined %} comment "{{ entry.comment }}"{% endif %}; 
-                {% else %}
-                    tcp dport {{ entry }} accept;
-                {% endif %}
-            {% endfor %}
+        {% for entry in iface.tcp %}
+        {% if entry.port is defined %}
+        {% if entry.saddr is defined %}ip saddr {{ entry.saddr }} {% endif %}{% if entry.daddr is defined %}ip daddr {{ entry.daddr }} {% endif %}tcp dport {{ entry.port }} {% if entry.counter|default(false) is true%}counter {% endif %}accept{% if entry.comment is defined %} comment "{{ entry.comment }}"{% endif %}; 
+        {% else %}
+        tcp dport {{ entry }} accept;
+        {% endif %}
+        {% endfor %}
         {% endif %}
         {% if iface.udp is defined %}
-            {% for entry in iface.udp %}
-                {% if entry.port is defined %}
-                    {% if entry.saddr is defined %}ip saddr {{ entry.saddr }} {% endif %}{% if entry.daddr is defined %}ip daddr {{ entry.daddr }} {% endif %}udp dport {{ entry.port }} {% if entry.counter|default(false) is true%}counter {% endif %}accept{% if entry.comment is defined %} comment "{{ entry.comment }}"{% endif %}; 
-                {% else %}
-                    udp dport {{ entry }} accept;
-                {% endif %}
-            {% endfor %}
+        {% for entry in iface.udp %}
+        {% if entry.port is defined %}
+        {% if entry.saddr is defined %}ip saddr {{ entry.saddr }} {% endif %}{% if entry.daddr is defined %}ip daddr {{ entry.daddr }} {% endif %}udp dport {{ entry.port }} {% if entry.counter|default(false) is true%}counter {% endif %}accept{% if entry.comment is defined %} comment "{{ entry.comment }}"{% endif %}; 
+        {% else %}
+        udp dport {{ entry }} accept;
         {% endif %}
-        {% if iface.allow_internet|default(false) is true%}
-            oifname ppp0 ct state new accept;
+        {% endfor %}
+        {% endif %}
+        {% if iface.allow_internet|default(false) %}
+            oifname wan ct state new accept;
+            oifname dslite ct state new accept;
         {% endif %}
 	}
     {% endfor %}
@@ -160,26 +161,13 @@ table ip default_nat {
     {% endfor %}
     }
     {% endif %}
-
-	chain output {
-		type nat hook output priority 0; policy accept;
-	}
-
-	chain postrouting {
-		type nat hook postrouting priority 100; policy accept;
-		oifname ppp0 masquerade;
-	}
 }
 
 table inet ipv4_filter{
 	chain tcp_mangle {
 		type filter hook forward priority mangle;
-		oifname ppp0 tcp flags syn tcp option maxseg size set rt mtu;
-	}
-
-	chain out_tcp_mangle {
-		type filter hook output priority mangle;
-		oifname ppp0 tcp flags syn tcp option maxseg size set rt mtu;
+		oifname wan tcp flags syn tcp option maxseg size set rt mtu;
+		oifname dslite tcp flags syn tcp option maxseg size set rt mtu;
 	}
 }
 

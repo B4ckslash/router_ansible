@@ -6,7 +6,8 @@
     - root
     - apt
     - networks
-    - dhcp
+    - { role: dhcp, apply: {tags: [dhcp]}}
+    - { role: ipv6, apply: {tags: [ipv6]}}
     - ddclient
     - firewall
     - keepalived

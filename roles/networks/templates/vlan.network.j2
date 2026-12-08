@@ -8,15 +8,7 @@ Address=10.1.{{ item.id }}.{{ ip_suffix }}/24
 
 [Network]
 {%if item.ipv6.prefix is defined%}
-IPv6SendRA=true
-{%endif%}
-{%if (ipv6.prefix_delegation | default(false)) and item.ipv6.subnet_id is defined%}
-DHCPPrefixDelegation=true
-{%endif%}
-{%if (ipv6.prefix_delegation | default(false)) and item.ipv6.subnet_id is defined%}
-
-[DHCPPrefixDelegation]
-SubnetId={{ item.ipv6.subnet_id }}
+IPv6SendRA=false #handled by radvd
 {%endif%}
 {%if item.ipv6.prefix is defined %}
 

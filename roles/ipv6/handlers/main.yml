@@ -1,0 +1,10 @@
+---
+- name: Restart radvd
+  ansible.builtin.service:
+    name: radvd
+    state: restarted
+
+- name: Restart dhcpcd
+  ansible.builtin.service:
+    name: dhcpcd
+    state: restarted

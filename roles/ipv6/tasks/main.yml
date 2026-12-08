@@ -1,0 +1,34 @@
+---
+- name: Configure prefix delegation
+  when: ipv6.prefix_delegation is defined
+  block:
+    - name: Install required packages for prefix delegation
+      ansible.builtin.apt:
+        update_cache: true
+        pkg:
+          - radvd
+          - dhcpcd
+
+    - name: Deploy dhcpcd config
+      ansible.builtin.template:
+        src: dhcpcd.conf.j2
+        dest: /etc/dhcpcd.conf
+        mode: "0644"
+      notify:
+        - Restart dhcpcd
+
+    - name: Deploy radvd config
+      ansible.builtin.template:
+        src: radvd.conf.j2
+        dest: /etc/radvd.conf
+        mode: "0644"
+      notify:
+        - Restart radvd
+
+- name: Deploy DS-Lite dhcpcd script
+  ansible.builtin.template:
+    src: dhcpcd-dslite.sh.j2
+    dest: /usr/lib/dhcpcd/dhcpcd-hooks/99-aftr
+    mode: "0644"
+  notify:
+    - Restart dhcpcd

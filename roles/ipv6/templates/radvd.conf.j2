@@ -1,0 +1,15 @@
+## MANAGED VIA ANSIBLE! DO NOT CHANGE MANUALLY! ##
+{% for downstream in ipv6.prefix_delegation.downstreams %}
+interface {{ downstream.iface }} {
+	AdvSendAdvert on;
+	MinRtrAdvInterval 3;
+	MaxRtrAdvInterval 10;
+	prefix ::/64 {
+		AdvOnLink on;
+		AdvAutonomous on;
+		AdvRouterAddr on;
+		AdvValidLifetime 86400;
+		AdvPreferredLifetime 3600;
+	};
+};
+{% endfor %}

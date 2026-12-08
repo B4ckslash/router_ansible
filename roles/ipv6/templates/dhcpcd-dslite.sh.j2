@@ -1,0 +1,70 @@
+## MANAGED VIA ANSIBLE! DO NOT CHANGE MANUALLY! ##
+wan_interface="{{ ipv6.dslite.interface }}"
+
+aftr_name=$new_dhcp6_aftr_name
+# dhclient appends an extra dot at the end
+aftr_name="${aftr_name%\.}"
+
+# Only execute on specific occasions
+case $reason in
+	BOUND6|EXPIRE6|REBIND6|REBOOT6|RENEW6|STOP6)
+	 if [ "$interface" = "$wan_interface" ]; then
+	 	# act on the aftr_name by calling another script that creates the DS-Lite tunnel
+		tunnel_interface="{{ ipv6.dslite.tunnel_name}}"
+		# please choose any private ipv4 address that is not used on any other interface
+		private_addr_for_traffic_originating_from_router="192.168.77.1"
+
+		if [ -z "$interface" ]
+		then
+		   echo "Usage: $0 <interface> <aftr_name>"
+		   exit 1
+		fi
+
+		# if the aftr_name is empty or cannot be resolved, delete existing tunnel and exit
+		if [ -z "$aftr_name" ]
+		then
+		   # delete existing tunnel
+		   ip link set $tunnel_interface down
+		   ip -6 tunnel del $tunnel_interface >/dev/null 2>&1
+		else
+		   # check if a tunnel exists
+		   # if not, create a new tunnel
+			local_ip6=$(ip -6 addr show $interface | grep inet6 | awk -F '[ \t]+|/' '{print $3}' | grep -v '^\(::1\|fe80\)' | head -n1)
+			aftr_addr=$(host -t AAAA $aftr_name | awk '/has IPv6 address/ { print $5; exit }')
+			echo $aftr_name : $aftr_addr
+		   existing_tunnel=$(ip -6 tunnel show | grep $tunnel_interface)
+		   if [ -z "$existing_tunnel" ]
+		   then
+			ip -6 tunnel add $tunnel_interface mode ipip6 local $local_ip6 remote $aftr_addr encaplimit none dev $interface
+			ip link set $tunnel_interface up
+			ip addr add 192.0.0.2/29 dev $tunnel_interface
+			# needed to route traffic originating from the B4 correctly
+			ip addr add ${private_addr_for_traffic_originating_from_router}/32 dev $tunnel_interface
+			ip route add default via 192.0.0.1 dev $tunnel_interface src $private_addr_for_traffic_originating_from_router
+		   else
+			#check if tunnel has to be recreated (e.g. when the AFTR has changed)
+			orig_local_ip6=$(ip l show $tunnel_interface | awk '{for(i=1; i<=NF;i++){if($i ~ /tunnel6/){print $(i+1)}}}')
+			orig_aftr=$(ip l show $tunnel_interface | awk '{for(i=1; i<=NF;i++){if($i ~ /peer/){print $(i+1)}}}')
+			if [ "$orig_local_ip6" != "$local_ip6" || "$orig_aftr" != "$aftr_addr" ]; then
+				echo "IP or AFTR changed, recreating tunnel"
+				#delete tunnel
+				ip link set $tunnel_interface down
+				ip -6 tunnel del $tunnel_interface >/dev/null 2>&1
+
+				#create tunnel
+				ip -6 tunnel add $tunnel_interface mode ipip6 local $local_ip6 remote $aftr_addr encaplimit none dev $interface
+				ip link set $tunnel_interface up
+				ip addr add 192.0.0.2/29 dev $tunnel_interface
+				# needed to route traffic originating from the B4 correctly
+				ip addr add ${private_addr_for_traffic_originating_from_router}/32 dev $tunnel_interface
+				ip route add default via 192.0.0.1 dev $tunnel_interface src $private_addr_for_traffic_originating_from_router
+			else
+				echo "Tunnel config unchanged"
+			fi
+		   fi
+		fi
+	 else
+	 	echo "WRONG INTERFACE"
+	 fi
+	;;
+esac

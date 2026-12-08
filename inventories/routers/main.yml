@@ -15,6 +15,20 @@ routers:
       vrrp_role: MASTER
       vrrp_priority: 255
       ipv6:
-        prefix_delegation: true
         lan_prefix: fd1e:23e6:7ce5:1fd0::/64
         lan_subnet_id: '0xa'
+        dslite:
+          enabled: true
+          interface: wan
+          tunnel_name: dslite
+        prefix_delegation:
+          requested_length: 56
+          upstream: wan
+          downstreams:
+            - iface: lan
+              subnet_id: 0
+            - iface: lan.wifi_net
+              subnet_id: 1
+            - iface: lan.dmz
+              subnet_id: 2
+
