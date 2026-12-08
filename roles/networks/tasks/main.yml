@@ -55,13 +55,9 @@
 
 - name: Copy network config for wan
   ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "/etc/systemd/network/{{ item }}"
+    src: "wan.network"
+    dest: "/etc/systemd/network/wan.network"
     mode: "0644"
-  loop:
-    - wan.network
-    - wan.7.netdev
-    - wan.7.network
   notify: Reload network
   tags:
     - net_config
@@ -78,77 +74,6 @@
   ansible.builtin.systemd_service:
     name: systemd-networkd
     enabled: true
-
-- name: Copy pppd configuration
-  ansible.builtin.copy:
-    src: ppp-telekom
-    dest: /etc/ppp/peers/telekom
-    mode: "0644"
-  notify: Restart pppd
-  tags:
-    - ppp_config
-
-- name: Copy pppd systemd services
-  ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "/etc/systemd/system/{{ item }}"
-    mode: "0644"
-  loop:
-    - ppp@.service
-    - ppp-redial-telekom.service
-    - ppp-redial-telekom.timer
-  notify:
-    - Reload systemd
-    - Restart pppd
-  tags:
-    - ppp_config
-
-- name: Create ppp@telekom override dir
-  ansible.builtin.file:
-    path: /etc/systemd/system/ppp@telekom.service.d
-    state: directory
-    mode: "0755"
-  tags:
-    - ppp_config
-
-- name: Copy override file
-  ansible.builtin.copy:
-    src: ppp_telekom_override.conf
-    dest: /etc/systemd/system/ppp@telekom.service.d/override.conf
-    mode: "0644"
-  tags:
-    - ppp_config
-
-- name: Enable ppp@telekom service
-  ansible.builtin.service:
-    name: "{{ item }}"
-    enabled: true
-  loop:
-    - ppp@telekom
-    - ppp-redial-telekom.timer
-  tags:
-    - ppp_config
-
-- name: Copy systemd-networkd config for PPP
-  ansible.builtin.copy:
-    src: 30-pppoe.network
-    dest: /etc/systemd/network/
-    mode: "0644"
-  when: ipv6 is defined and ipv6.prefix_delegation
-  tags:
-    - ppp_config
-  notify:
-    - Reload network
-
-- name: Remove systemd-networkd config for PPP
-  ansible.builtin.file:
-    path: /etc/systemd/network/30-pppoe.network
-    state: absent
-  when: ipv6 is not defined or not ipv6.prefix_delegation
-  tags:
-    - ppp_config
-  notify:
-    - Reload network
 
 - name: Add udev rules for lan
   ansible.builtin.template:

@@ -1,8 +1,0 @@
-[Unit]
-Description=Redial PPPoE connection to Telekom
-
-[Timer]
-OnCalendar=*-*-* 04:00:00
-
-[Install]
-WantedBy=multi-user.target

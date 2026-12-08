@@ -1,6 +1,0 @@
-[NetDev]
-Name=wan.7
-Kind=vlan
-
-[VLAN]
-Id=7

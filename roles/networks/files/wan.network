@@ -5,9 +5,6 @@ Name=wan
 RequiredForOnline=no
 
 [Network]
-VLAN=wan.7
-LinkLocalAddressing=no
-LLDP=no
-EmitLLDP=no
+LinkLocalAddressing=ipv6
 IPv6AcceptRA=no
-IPv6SendRA=no
+DHCP=no
